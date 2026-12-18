@@ -1,0 +1,464 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Traffic Management System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            margin-top: 8px;
+        }
+
+        .container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .section-title {
+            margin: 25px 0 18px;
+            font-size: 21px;
+        }
+
+        .stats, .lanes, .signal-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .stat-card, .lane-card, .signal-panel {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+            margin-top: 12px;
+        }
+
+        .lane-card h3 {
+            margin-bottom: 16px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px dashed #94a3b8;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .lane-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .upload-note {
+            color: #64748b;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        .signal-grid {
+            margin-top: 20px;
+        }
+
+        .signal {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .light {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: inline-block;
+            background: #ef4444;
+            margin-bottom: 10px;
+        }
+
+        .light.green {
+            background: #22c55e;
+            box-shadow: 0 0 12px #22c55e;
+        }
+
+        .signal-text {
+            font-weight: bold;
+            margin-top: 10px;
+            color: #dc2626;
+        }
+
+        .signal-text.green-text {
+            color: #16a34a;
+        }
+
+        .countdown {
+            font-size: 23px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        video {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+
+        .message-section {
+            margin-top: 18px;
+            padding: 18px;
+            background: #e0f2fe;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media(max-width: 900px) {
+            .stats, .lanes, .signal-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 550px) {
+            .stats, .lanes, .signal-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🚦 Smart Traffic Management System</h1>
+    <p>AI-Based Adaptive Traffic Signal Management</p>
+</header>
+
+<div class="container">
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h2 class="section-title">Traffic Overview</h2>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h3>Total Vehicles</h3>
+            <h2>{{ total_vehicles }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Active Lanes</h3>
+            <h2>{{ active_lanes }} / 4</h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Highest Traffic</h3>
+            <h2>
+                {% if highest_lane %}
+                    {{ highest_lane.upper() }}
+                {% else %}
+                    --
+                {% endif %}
+            </h2>
+        </div>
+
+        <div class="stat-card">
+            <h3>Emergency Alerts</h3>
+            <h2>0</h2>
+        </div>
+
+    </div>
+
+    <h2 class="section-title">Four Lane Video Upload</h2>
+
+    <div class="lanes">
+
+        {% for lane in lanes %}
+
+        <div class="lane-card">
+
+            <h3>🛣️ {{ lane.upper() }}</h3>
+
+            <form action="{{ url_for('upload_video', lane=lane) }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <input type="file"
+                       name="video"
+                       accept=".mp4,.avi,.mov,.mkv"
+                       required>
+
+                <button type="submit">
+                    Upload {{ lane.upper() }} Video
+                </button>
+
+            </form>
+
+            {% set result = lane_results.get(lane) %}
+
+            {% if result %}
+
+                <div class="lane-info">
+                    <span>Vehicle Count</span>
+                    <strong>{{ result.total_vehicles }}</strong>
+                </div>
+
+                <div class="lane-info">
+                    <span>Traffic Density</span>
+                    <strong>{{ result.density }}</strong>
+                </div>
+
+                <div class="lane-info">
+                    <span>Processed Frames</span>
+                    <strong>{{ result.processed_frames }}</strong>
+                </div>
+
+                <p class="upload-note">Vehicle Categories:</p>
+
+                {% for vehicle, count in result.vehicle_counts.items() %}
+                    <div class="lane-info">
+                        <span>{{ vehicle }}</span>
+                        <strong>{{ count }}</strong>
+                    </div>
+                {% endfor %}
+
+                <video controls>
+                    <source src="{{ result.output_video_url }}"
+                            type="video/mp4">
+                </video>
+
+            {% else %}
+
+                <p class="upload-note">
+                    No video processed yet.
+                </p>
+
+                <div class="lane-info">
+                    <span>Vehicle Count</span>
+                    <strong>--</strong>
+                </div>
+
+                <div class="lane-info">
+                    <span>Traffic Density</span>
+                    <strong>Pending</strong>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="signal-panel" style="margin-top: 25px;">
+
+        <h2>🚦 Live Traffic Signal Control</h2>
+
+        <p class="upload-note">
+            Signal priority is based on detected vehicle count.
+        </p>
+
+        <div class="signal-grid">
+
+            {% for lane in lanes %}
+
+            <div class="signal">
+
+                <span class="light"
+                      id="light-{{ lane }}"></span>
+
+                <h3>{{ lane.upper() }}</h3>
+
+                <p class="signal-text"
+                   id="signal-{{ lane }}">RED</p>
+
+                <p class="countdown"
+                   id="timer-{{ lane }}">--</p>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="message-section">
+            <h3 id="active-lane">Waiting for traffic analysis...</h3>
+            <p id="signal-order">Upload videos to start signal scheduling.</p>
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    Smart Traffic Management System | B.Tech CSE (AIML)
+    <br>
+    Project simulation only
+</footer>
+
+<script>
+
+async function updateTrafficSignals() {
+
+    try {
+
+        const response = await fetch("/api/status");
+
+        if (!response.ok) {
+            throw new Error("Unable to get signal status");
+        }
+
+        const data = await response.json();
+
+        for (const lane in data.lanes) {
+
+            const status = data.lanes[lane];
+
+            const light = document.getElementById(
+                "light-" + lane
+            );
+
+            const signal = document.getElementById(
+                "signal-" + lane
+            );
+
+            const timer = document.getElementById(
+                "timer-" + lane
+            );
+
+            if (status.signal === "GREEN") {
+
+                light.classList.add("green");
+
+                signal.classList.add("green-text");
+
+                signal.textContent = "GREEN";
+
+                timer.textContent =
+                    status.remaining + " seconds";
+
+            } else {
+
+                light.classList.remove("green");
+
+                signal.classList.remove("green-text");
+
+                signal.textContent = "RED";
+
+                timer.textContent = "--";
+            }
+        }
+
+        if (data.active_lane) {
+
+            document.getElementById("active-lane").textContent =
+                "Currently Active: " +
+                data.active_lane.toUpperCase();
+
+            document.getElementById("signal-order").textContent =
+                "Signal Order: " +
+                data.signal_order.map(
+                    lane => lane.toUpperCase()
+                ).join(" → ");
+
+        } else {
+
+            document.getElementById("active-lane").textContent =
+                "No active traffic lane";
+
+            document.getElementById("signal-order").textContent =
+                "Upload traffic videos to start signal scheduling.";
+        }
+
+    } catch (error) {
+
+        console.error("Signal update error:", error);
+
+    }
+
+}
+
+updateTrafficSignals();
+
+setInterval(updateTrafficSignals, 1000);
+
+</script>
+
+</body>
+</html>
